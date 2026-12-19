@@ -1,0 +1,85 @@
+name: Build Galaxy XR APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - galaxy-xr-port
+
+jobs:
+  build-android-xr-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout anthkeller/yaas
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Set up Rust & Android arm64 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android NDK 27
+        run: |
+          sdkmanager --install "ndk;27.0.12077973" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Bundle arm64 rclone as librclone.so
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          curl -sSL "https://downloads.rclone.org/rclone-current-linux-arm64.zip" -o /tmp/rclone.zip
+          unzip -o /tmp/rclone.zip -d /tmp/rclone
+          cp /tmp/rclone/rclone-*/rclone android/app/src/main/jniLibs/arm64-v8a/librclone.so
+          chmod +x android/app/src/main/jniLibs/arm64-v8a/librclone.so
+      - name: Bundle arm64 7-Zip as lib7zz.so
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          curl -sSL "https://www.7-zip.org/a/7z2409-linux-arm64.tar.xz" -o /tmp/7z.tar.xz
+          mkdir -p /tmp/7z && tar -xf /tmp/7z.tar.xz -C /tmp/7z
+          cp /tmp/7z/7zzs android/app/src/main/jniLibs/arm64-v8a/lib7zz.so
+          chmod +x android/app/src/main/jniLibs/arm64-v8a/lib7zz.so
+      - name: Check optional arm64 libadb.so
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          if [ ! -f android/app/src/main/jniLibs/arm64-v8a/libadb.so ]; then
+            echo "Note: Drop a static arm64-v8a Android adb binary into android/app/src/main/jniLibs/arm64-v8a/libadb.so for remote headset ADB."
+          fi
+      - name: Cross-compile Rust hub crate (arm64-v8a)
+        working-directory: native/hub
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_HOME }}/ndk/27.0.12077973
+        run: |
+          cargo ndk -t arm64-v8a -o ../../android/app/src/main/jniLibs build --release
+
+      - name: Fetch Flutter dependencies & generate l10n
+        run: |
+          flutter pub get
+          flutter gen-l10n
+
+      - name: Build Samsung Galaxy XR Release APK (arm64-v8a)
+
+        run: |
+          flutter build apk --release --target-platform android-arm64
+
+      - name: Upload Galaxy XR APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: yaas-galaxy-xr-arm64
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30

@@ -1,0 +1,23 @@
+# Changes to apply to pubspec.yaml in anthkeller/yaas
+# 1. Under dependencies:, add Android native video libraries for media_kit:
+
+dependencies:
+  # ... keep all existing dependencies ...
+  media_kit_libs_android_video: any
+  media_kit_libs_macos_video: any
+  media_kit_libs_windows_video: any
+  media_kit_libs_linux: any
+
+# 2. Under icons_launcher:, enable Android adaptive icon generation:
+
+icons_launcher:
+  image_path: "assets/png/app_icon.png"
+  platforms:
+    android:
+      enable: true
+    windows:
+      enable: true
+    linux:
+      enable: true
+    macos:
+      enable: true
