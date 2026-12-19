@@ -32,6 +32,8 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
 
       - name: Install Android NDK 27
         run: |
