@@ -32,7 +32,12 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-      
+          
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+          
       - name: Install Android NDK 27
         run: |
           yes | /usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager --install "ndk;27.0.12077973" "platforms;android-35" "build-tools;35.0.0"
