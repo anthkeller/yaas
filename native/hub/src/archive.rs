@@ -24,6 +24,8 @@ fn resolve_7z_path() -> Result<PathBuf> {
     const CANDIDATES: &[&str] = &["7zzs", "7zz", "7za", "7z"];
     #[cfg(target_os = "macos")]
     const CANDIDATES: &[&str] = &["7zz", "7za", "7z"];
+    #[cfg(target_os = "android")]
+    const CANDIDATES: &[&str] = &["lib7zz.so", "7zz", "7z"];
 
     for name in CANDIDATES {
         if let Ok(path) = resolve_binary_path(None, name) {
