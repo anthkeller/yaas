@@ -32,16 +32,16 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
-          
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           packages: ''
-          
+
       - name: Install Android NDK 27
         run: |
-          yes | /usr/local/lib/android/sdk/cmdline-tools/16.0/bin/sdkmanager --install "ndk;27.0.12077973" "platforms;android-35" "build-tools;35.0.0"
-          
+          yes | sdkmanager --install "ndk;27.0.12077973" "platforms;android-35" "build-tools;35.0.0"
+
       - name: Install cargo-ndk
         run: cargo install cargo-ndk --locked
 
@@ -52,19 +52,22 @@ jobs:
           unzip -o /tmp/rclone.zip -d /tmp/rclone
           cp /tmp/rclone/rclone-*/rclone android/app/src/main/jniLibs/arm64-v8a/librclone.so
           chmod +x android/app/src/main/jniLibs/arm64-v8a/librclone.so
+
       - name: Bundle arm64 7-Zip as lib7zz.so
         run: |
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          curl -sSL "https://www.7-zip.org/a/7z2409-linux-arm64.tar.xz" -o /tmp/7z.tar.xz
-          mkdir -p /tmp/7z && tar -xf /tmp/7z.tar.xz -C /tmp/7z
-          cp /tmp/7z/7zzs android/app/src/main/jniLibs/arm64-v8a/lib7zz.so
+          curl -fSL -o /tmp/7z.tar.xz "https://github.com/ip7z/7zip/releases/download/24.09/7z2409-linux-arm64.tar.xz"
+          tar -xf /tmp/7z.tar.xz -C /tmp 7zz
+          cp /tmp/7zz android/app/src/main/jniLibs/arm64-v8a/lib7zz.so
           chmod +x android/app/src/main/jniLibs/arm64-v8a/lib7zz.so
+
       - name: Check optional arm64 libadb.so
         run: |
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
           if [ ! -f android/app/src/main/jniLibs/arm64-v8a/libadb.so ]; then
             echo "Note: Drop a static arm64-v8a Android adb binary into android/app/src/main/jniLibs/arm64-v8a/libadb.so for remote headset ADB."
           fi
+
       - name: Cross-compile Rust hub crate (arm64-v8a)
         working-directory: native/hub
         env:
@@ -78,7 +81,6 @@ jobs:
           flutter gen-l10n
 
       - name: Build Samsung Galaxy XR Release APK (arm64-v8a)
-
         run: |
           flutter build apk --release --target-platform android-arm64
 
